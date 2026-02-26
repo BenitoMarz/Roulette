@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Play With</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* ─── Design tokens ─────────────────────────── */
+:root {
+  --bg:    #080305;
+  --gold:  #d4a055;
+  --pink:  #c0365a;
+  --white: #f5e6d8;
+}
+
+/* ─── Reset & base ──────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Cinzel', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Ambient glow layers */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(192,54,90,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 90%, rgba(212,160,85,0.08) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none; z-index: 0;
+}
+
+/* Floating glow blobs */
+.bg-glow {
+  position: fixed; border-radius: 50%;
+  filter: blur(160px); pointer-events: none; z-index: 0;
+}
+.bg-glow.a {
+  width: 700px; height: 700px;
+  background: rgba(192,54,90,0.09);
+  top: -200px; left: -200px;
+  animation: drift-a 18s ease-in-out infinite;
+}
+.bg-glow.b {
+  width: 600px; height: 600px;
+  background: rgba(212,160,85,0.07);
+  bottom: -200px; right: -200px;
+  animation: drift-b 22s ease-in-out infinite;
+}
+@keyframes drift-a { 0%,100% { transform: translate(0,0) } 50% { transform: translate(60px,40px) } }
+@keyframes drift-b { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-40px,-60px) } }
+@keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes corner-glow { 0%,100% { opacity: .4 } 50% { opacity: 1 } }
+
+/* ─── Header ────────────────────────────────── */
+header {
+  position: relative; z-index: 1;
+  text-align: center;
+  padding: 3rem 2rem 0.5rem;
+}
+
+.logo-wrap {
+  position: relative; display: inline-block;
+}
+.logo-wrap::before, .logo-wrap::after {
+  content: '◆';
+  position: absolute; top: 50%; transform: translateY(-50%);
+  font-size: .7rem;
+  animation: corner-glow 3s ease-in-out infinite;
+}
+.logo-wrap::before { left: -2rem; color: var(--gold); }
+.logo-wrap::after  { right: -2rem; color: var(--pink); }
+
+.logo {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.8rem, 5vw, 3.8rem);
+  font-weight: 700; letter-spacing: .22em;
+  background: linear-gradient(90deg, var(--gold) 0%, #f5e6d8 45%, var(--pink) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  animation: logo-shimmer 8s ease-in-out infinite;
+}
+@keyframes logo-shimmer {
+  0%,100% { filter: drop-shadow(0 0 20px rgba(212,160,85,.35)) drop-shadow(0 0 40px rgba(192,54,90,.15)) }
+  50%     { filter: drop-shadow(0 0 40px rgba(212,160,85,.65)) drop-shadow(0 0 60px rgba(192,54,90,.35)) }
+}
+
+.logo-sub {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic; font-size: .8rem;
+  letter-spacing: .5em; text-transform: uppercase;
+  color: rgba(240,232,255,.3);
+  margin-top: .3rem;
+}
+
+/* ─── Main layout ───────────────────────────── */
+main {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 1.8rem; padding: 1.5rem 2rem 3rem;
+  width: 100%; max-width: 960px;
+}
+
+/* ─── Wheel stage ───────────────────────────── */
+.wheel-stage {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 1.4rem;
+}
+
+/* Outer glow container */
+.wheel-orbit {
+  position: relative;
+  width: 620px; height: 620px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+}
+.wheel-orbit::before {
+  content: '';
+  position: absolute; inset: -6px; border-radius: 50%;
+  box-shadow:
+    0 0 35px rgba(212,160,85,.35),
+    0 0 70px rgba(212,160,85,.12),
+    0 0 100px rgba(192,54,90,.1);
+  pointer-events: none; z-index: 0;
+}
+
+/* Canvas wrapper */
+.wheel-canvas-wrap {
+  position: absolute; inset: 0;
+  border-radius: 50%; overflow: visible;
+}
+.wheel-canvas-wrap::before {
+  content: '';
+  position: absolute; inset: -3px; border-radius: 50%;
+  border: 2px solid rgba(212,160,85,.4);
+  box-shadow: 0 0 8px rgba(212,160,85,.3), inset 0 0 8px rgba(0,0,0,.5);
+  pointer-events: none; z-index: 12;
+}
+
+canvas#wheel {
+  display: block; border-radius: 50%;
+  position: relative; z-index: 2;
+}
+
+/* Corner ornaments */
+.corner-ornament {
+  position: absolute;
+  font-size: .65rem; color: rgba(0,240,255,.3);
+  animation: corner-glow 3s ease-in-out infinite;
+  user-select: none;
+}
+.corner-ornament:nth-child(1) { top: -30px; left: 50%; transform: translateX(-50%); font-size: 1rem; color: rgba(255,0,200,.5); }
+.corner-ornament:nth-child(2) { top: 15%; left: -20px; }
+.corner-ornament:nth-child(3) { top: 15%; right: -20px; animation-delay: 1s; }
+.corner-ornament:nth-child(4) { bottom: 15%; left: -20px; animation-delay: .5s; }
+.corner-ornament:nth-child(5) { bottom: 15%; right: -20px; animation-delay: 1.5s; }
+
+/* Pointer */
+.pointer {
+  position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 48px;
+  z-index: 20; transform-origin: top center;
+  transition: transform .06s ease-out;
+  filter: drop-shadow(0 0 6px rgba(212,160,85,.9)) drop-shadow(0 3px 6px rgba(0,0,0,.85));
+}
+.pointer::before {
+  content: '';
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 26px;
+  background: linear-gradient(180deg, #fdf0a0 0%, #d4a030 40%, #8a5c10 100%);
+  border-radius: 3px 3px 0 0;
+}
+.pointer::after {
+  content: '';
+  position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 22px solid #c8901c;
+}
+
+/* ─── Fireworks & result ────────────────────── */
+.fireworks-wrap {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: 3.5rem; width: 100%;
+}
+#fireworksCanvas {
+  position: absolute; inset: -80px -150px;
+  width: calc(100% + 300px); height: calc(100% + 160px);
+  pointer-events: none; z-index: 0;
+}
+.result-display {
+  position: relative; z-index: 1;
+  font-family: 'Cinzel', serif;
+  font-size: 1.5rem; font-weight: 600; letter-spacing: .15em;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(212,160,85,.8), 0 0 60px rgba(212,160,85,.3);
+  opacity: 0; transition: opacity .5s;
+  min-height: 3.5rem; display: flex; align-items: center;
+}
+.result-display.visible { opacity: 1; }
+
+/* Tagline */
+.wheel-tagline {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem; font-weight: 300; font-style: italic;
+  letter-spacing: .2em; color: rgba(240,232,255,.4);
+  text-align: center; max-width: 400px; line-height: 2;
+}
+
+/* Divider */
+.neon-divider {
+  width: 260px; height: 1px; position: relative; margin: 0 auto;
+}
+.neon-divider::before {
+  content: '◆';
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  font-size: .5rem; color: var(--pink);
+  text-shadow: 0 0 10px var(--pink);
+}
+.neon-divider::after {
+  content: '';
+  position: absolute; inset: 0; top: 50%;
+  background: linear-gradient(90deg, transparent, rgba(212,160,85,.5), transparent);
+  height: 1px;
+}
+
+/* ─── Spin button ───────────────────────────── */
+.spin-btn {
+  position: relative;
+  padding: 1rem 4.5rem;
+  background: transparent;
+  border: 1px solid rgba(212,160,85,.35);
+  color: var(--gold);
+  font-family: 'Cinzel', serif; font-size: .9rem; font-weight: 600;
+  letter-spacing: .5em; text-transform: uppercase;
+  cursor: pointer; overflow: hidden;
+  transition: all .4s ease;
+  box-shadow: 0 0 20px rgba(212,160,85,.18), inset 0 0 20px rgba(212,160,85,.04);
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  opacity: .35; pointer-events: none;
+}
+.spin-btn::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(212,160,85,.18), transparent);
+  transition: left .6s ease;
+}
+.spin-btn.unlocked {
+  opacity: 1; pointer-events: auto;
+  animation: btn-pulse 2.5s ease-in-out infinite;
+}
+.spin-btn.unlocked:hover {
+  background: rgba(212,160,85,.1); border-color: var(--gold); color: #fff8ee;
+  letter-spacing: .6em;
+  box-shadow: 0 0 50px rgba(212,160,85,.45), 0 0 20px rgba(192,54,90,.25), inset 0 0 30px rgba(212,160,85,.1);
+}
+.spin-btn.unlocked:hover::before { left: 140%; }
+.spin-btn:disabled { opacity: .3; pointer-events: none; }
+@keyframes btn-pulse {
+  0%,100% { box-shadow: 0 0 20px rgba(212,160,85,.18), inset 0 0 20px rgba(212,160,85,.04) }
+  50%     { box-shadow: 0 0 40px rgba(212,160,85,.38), 0 0 20px rgba(192,54,90,.18), inset 0 0 20px rgba(212,160,85,.08) }
+}
+
+/* ─── Payment admin section ─────────────────── */
+.outcomes-section { width: 100%; max-width: 460px; }
+.section-title {
+  font-size: .65rem; letter-spacing: .3em; text-transform: uppercase;
+  color: rgba(212,160,85,.28); margin-bottom: 1rem;
+  display: flex; align-items: center; gap: .8rem;
+}
+.section-title::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(212,160,85,.18), transparent);
+}
+.payment-link-row { width: 100%; display: flex; gap: .6rem; }
+.link-input {
+  flex: 1; background: rgba(212,160,85,.03);
+  border: 1px solid rgba(212,160,85,.14);
+  color: var(--white); font-family: 'Cormorant Garamond', serif;
+  font-size: 1rem; padding: .65rem .9rem; outline: none;
+  transition: border-color .3s;
+}
+.link-input::placeholder { color: rgba(245,230,216,.15); }
+.link-input:focus { border-color: rgba(212,160,85,.32); }
+.save-link-btn {
+  padding: .65rem 1.2rem; background: rgba(212,160,85,.07);
+  border: 1px solid rgba(212,160,85,.22);
+  color: var(--gold); font-family: 'Cinzel', serif;
+  font-size: .65rem; cursor: pointer; letter-spacing: .1em; transition: background .3s;
+}
+.save-link-btn:hover { background: rgba(212,160,85,.18); }
+
+/* ─── Payment modal ─────────────────────────── */
+.pay-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 300;
+  background: rgba(4,3,10,.9); backdrop-filter: blur(12px);
+  align-items: center; justify-content: center;
+}
+.pay-modal-overlay.active { display: flex; animation: fadeIn .35s ease forwards; }
+
+.pay-modal {
+  position: relative; width: 100%; max-width: 400px; margin: 1rem;
+  border: 1px solid rgba(212,160,85,.25);
+  background: linear-gradient(160deg, rgba(10,4,6,.99), rgba(12,4,7,.99));
+  padding: 3rem 2.5rem 2.5rem;
+  display: flex; flex-direction: column; align-items: center; gap: 1.2rem;
+  box-shadow: 0 0 80px rgba(212,160,85,.12), 0 0 40px rgba(192,54,90,.12);
+  clip-path: polygon(16px 0%, calc(100% - 16px) 0%, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0% calc(100% - 16px), 0% 16px);
+  animation: modal-in .4s cubic-bezier(.175,.885,.32,1.275) forwards;
+}
+@keyframes modal-in { from { opacity:0; transform: scale(.9) translateY(20px) } to { opacity:1; transform: scale(1) translateY(0) } }
+.pay-modal::before {
+  content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--pink), transparent);
+}
+.pay-modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  background: transparent; border: 1px solid rgba(192,54,90,.25);
+  border-radius: 50%; width: 26px; height: 26px;
+  color: rgba(192,54,90,.5); font-size: .7rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-family: 'Cinzel', serif; transition: all .2s;
+}
+.pay-modal-close:hover { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 12px rgba(192,54,90,.35); }
+
+.fee-display {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 3rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), #fff8ee, var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(212,160,85,.45));
+}
+.fee-label {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic; font-size: .85rem; letter-spacing: .3em;
+  color: rgba(192,54,90,.5); text-transform: uppercase; margin-top: -.8rem;
+}
+.pay-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: .9rem 3rem; background: transparent;
+  border: 1px solid rgba(192,54,90,.55); color: var(--pink);
+  font-family: 'Cinzel', serif; font-size: .85rem; font-weight: 600;
+  letter-spacing: .4em; text-transform: uppercase;
+  cursor: pointer; text-decoration: none; position: relative; overflow: hidden;
+  transition: all .3s ease;
+  box-shadow: 0 0 20px rgba(192,54,90,.25), inset 0 0 20px rgba(192,54,90,.05);
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%);
+  animation: play-pulse 2s ease-in-out infinite;
+}
+.pay-btn::before {
+  content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(192,54,90,.2), transparent);
+  transition: left .5s;
+}
+.pay-btn:hover { background: rgba(192,54,90,.12); border-color: var(--pink); color: #fff8ee; animation-play-state: paused; }
+.pay-btn:hover::before { left: 100%; }
+@keyframes play-pulse {
+  0%,100% { box-shadow: 0 0 20px rgba(192,54,90,.25), inset 0 0 20px rgba(192,54,90,.05) }
+  50%     { box-shadow: 0 0 40px rgba(192,54,90,.5), 0 0 15px rgba(212,160,85,.18) }
+}
+
+.pay-note {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic; font-size: .85rem;
+  color: rgba(245,230,216,.28); text-align: center; letter-spacing: .05em;
+}
+.access-row { display: flex; gap: .6rem; width: 100%; }
+.access-input {
+  flex: 1; background: rgba(212,160,85,.04);
+  border: 1px solid rgba(212,160,85,.22);
+  color: var(--gold); font-family: 'Cinzel', serif;
+  font-size: .75rem; letter-spacing: .2em; padding: .7rem 1rem;
+  outline: none; transition: border-color .3s, box-shadow .3s;
+}
+.access-input::placeholder { color: rgba(212,160,85,.22); }
+.access-input:focus { border-color: rgba(212,160,85,.55); box-shadow: 0 0 15px rgba(212,160,85,.18); }
+.verify-btn {
+  padding: .7rem 1.2rem; background: rgba(212,160,85,.07);
+  border: 1px solid rgba(212,160,85,.28);
+  color: var(--gold); font-family: 'Cinzel', serif;
+  font-size: .65rem; letter-spacing: .15em; cursor: pointer; transition: all .3s;
+}
+.verify-btn:hover { background: rgba(212,160,85,.18); border-color: var(--gold); }
+.access-msg { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .85rem; min-height: 1.2rem; color: #ff5577; }
+.access-msg.ok { color: #80ffaa; }
+.unlocked-badge {
+  display: none; font-size: .7rem; letter-spacing: .3em; color: #80ffaa;
+  text-shadow: 0 0 12px rgba(128,255,170,.6);
+}
+.unlocked-badge.show { display: block; animation: unlock-flash .6s ease forwards; }
+@keyframes unlock-flash { 0% { opacity:0; transform:scale(.9) } 50% { opacity:1; transform:scale(1.05) } 100% { opacity:1; transform:scale(1) } }
+
+/* ─── Photo overlay ─────────────────────────── */
+.photo-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(4,3,10,.97);
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+}
+.photo-overlay.active { display: flex; animation: fadeIn .5s ease forwards; }
+.photo-overlay-label {
+  font-family: 'Cinzel', serif; font-size: .85rem; letter-spacing: .4em;
+  text-transform: uppercase; color: var(--gold);
+  text-shadow: 0 0 20px rgba(212,160,85,.65);
+}
+.photo-overlay-inner {
+  position: relative; overflow: hidden;
+  box-shadow: 0 0 60px rgba(192,54,90,.35), 0 0 120px rgba(212,160,85,.18);
+  border: 1px solid rgba(212,160,85,.35);
+  max-width: 90vw; max-height: 70vh;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0% calc(100% - 12px), 0% 12px);
+}
+.photo-overlay-inner img { display: block; max-width: 90vw; max-height: 70vh; object-fit: contain; }
+.photo-close-btn {
+  position: absolute; top: 1.2rem; right: 1.2rem;
+  padding: .45rem 1.4rem; background: transparent;
+  border: 1px solid rgba(192,54,90,.35); color: rgba(192,54,90,.6);
+  font-family: 'Cinzel', serif; font-size: .6rem; letter-spacing: .15em; text-transform: uppercase;
+  cursor: pointer; transition: all .3s;
+}
+.photo-close-btn:hover { background: rgba(192,54,90,.12); color: var(--pink); border-color: var(--pink); }
+.photo-overlay-buttons { display: flex; gap: 1rem; align-items: center; }
+
+.photo-download-btn, .photo-play-again-btn {
+  padding: .75rem 2.5rem;
+  font-family: 'Cinzel', serif; font-size: .75rem; font-weight: 600;
+  letter-spacing: .2em; text-transform: uppercase;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: .5rem;
+  transition: all .3s;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%);
+}
+.photo-download-btn {
+  background: rgba(212,160,85,.07); border: 1px solid rgba(212,160,85,.35); color: var(--gold);
+  box-shadow: 0 0 15px rgba(212,160,85,.12);
+}
+.photo-download-btn:hover { background: rgba(212,160,85,.18); border-color: var(--gold); box-shadow: 0 0 30px rgba(212,160,85,.35); }
+.photo-play-again-btn {
+  background: rgba(192,54,90,.07); border: 1px solid rgba(192,54,90,.35); color: var(--pink);
+  display: none;
+}
+.photo-play-again-btn.visible { display: inline-flex; }
+.photo-play-again-btn:hover { background: rgba(192,54,90,.18); border-color: var(--pink); box-shadow: 0 0 30px rgba(192,54,90,.35); }
+
+/* ─── Footer ────────────────────────────────── */
+footer {
+  position: relative; z-index: 1; padding: 2rem 2rem 2.5rem; text-align: center;
+  color: rgba(0,240,255,.12); font-family: 'Cormorant Garamond', serif;
+  font-style: italic; font-size: .8rem; letter-spacing: .2em;
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow a"></div>
+<div class="bg-glow b"></div>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo">PLAY WITH</div>
+  </div>
+  <div class="logo-sub">Luxury Experience</div>
+</header>
+
+<main>
+  <div class="wheel-stage">
+
+    <div class="wheel-orbit">
+      <span class="corner-ornament">◆</span>
+      <span class="corner-ornament">◇</span>
+      <span class="corner-ornament">◇</span>
+      <span class="corner-ornament">◇</span>
+      <span class="corner-ornament">◇</span>
+
+      <div class="wheel-canvas-wrap">
+        <canvas id="wheel" width="620" height="620"></canvas>
+      </div>
+      <div class="pointer"></div>
+    </div>
+
+    <div class="fireworks-wrap">
+      <canvas id="fireworksCanvas"></canvas>
+      <div class="result-display" id="resultDisplay">—</div>
+    </div>
+
+    <div class="wheel-tagline">Get the chance to know<br>more about me</div>
+    <button class="spin-btn unlocked" id="spinBtn">S P I N</button>
+  </div>
+
+  <div class="neon-divider"></div>
+
+  <div class="outcomes-section">
+    <div class="section-title">Payment Link</div>
+    <div class="payment-link-row">
+      <input class="link-input" type="url" id="payLinkInput" placeholder="https://your-payment-link.com" />
+      <button class="save-link-btn" onclick="savePayLink()">SAVE</button>
+    </div>
+  </div>
+</main>
+
+<footer>PLAY WITH &mdash; ALL RIGHTS RESERVED</footer>
+
+<!-- Payment modal -->
+<div class="pay-modal-overlay" id="payModalOverlay">
+  <div class="pay-modal">
+    <button class="pay-modal-close" onclick="closePayModal()">✕</button>
+    <div class="fee-display">$5.00</div>
+    <div class="fee-label">per spin</div>
+    <a href="#" id="payLink" class="pay-btn"
+      onclick="unlocked=true; closePayModal(); setTimeout(()=>document.getElementById('spinBtn').click(),200); return false;">PLAY</a>
+    <div class="pay-note">After payment, enter your access code to unlock the wheel.</div>
+    <div class="access-row">
+      <input class="access-input" type="text" id="accessInput" placeholder="ENTER CODE" maxlength="20"/>
+      <button class="verify-btn" onclick="verifyCode()">VERIFY</button>
+    </div>
+    <div class="access-msg" id="accessMsg"></div>
+    <div class="unlocked-badge" id="unlockedBadge">WHEEL UNLOCKED</div>
+  </div>
+</div>
+
+<!-- Photo overlay -->
+<div class="photo-overlay" id="photoOverlay">
+  <button class="photo-close-btn" onclick="closePhotoOverlay()">✕ Close</button>
+  <div class="photo-overlay-label">You Unlocked a Photo</div>
+  <div class="photo-overlay-inner">
+    <img id="overlayPhoto" src="https://picsum.photos/seed/playwith/800/600" alt="Your photo" crossorigin="anonymous"/>
+  </div>
+  <div class="photo-overlay-buttons">
+    <a class="photo-download-btn" href="https://picsum.photos/seed/playwith/800/600"
+      download="photo.jpg" target="_blank" onclick="onPhotoDownload()">Download</a>
+    <button class="photo-play-again-btn" id="photoPlayAgainBtn" onclick="photoPlayAgain()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ─── Config ───────────────────────────────────
+const ACCESS_CODE  = 'SPIN2024';
+const outcomes     = ['Try Again!','Photo','Outcome 3','Outcome 4','Outcome 5','Outcome 6','Video','Outcome 8','Outcome 9','Outcome 10'];
+const SPIN_WEIGHTS = outcomes.map((_, i) => i === 1 ? 8 : i === 6 ? 2 : 11.25);
+
+// Segment colour palette — alternating rose / gold
+const SEG_COLORS = [
+  { bg:'#0e0308', line:'#c0365a', text:'#e0506e' },
+  { bg:'#0d0905', line:'#c8922a', text:'#e8b060' },
+  { bg:'#0f0308', line:'#b02e50', text:'#d04866' },
+  { bg:'#0e0a04', line:'#c08822', text:'#e0a855' },
+  { bg:'#100408', line:'#aa2848', text:'#cc4262' },
+  { bg:'#0e0904', line:'#b8801e', text:'#d89e4e' },
+  { bg:'#110308', line:'#a02240', text:'#c03c5a' },
+  { bg:'#0d0904', line:'#b07818', text:'#cc9645' },
+  { bg:'#0f0308', line:'#982038', text:'#ba3a52' },
+  { bg:'#0d0804', line:'#a87015', text:'#c08840' },
+];
+
+// ─── Canvas setup ─────────────────────────────
+const canvas = document.getElementById('wheel');
+const ctx    = canvas.getContext('2d');
+const SIZE   = canvas.width;
+const CX = SIZE / 2, CY = SIZE / 2;
+const TAU = Math.PI * 2;
+
+const R = {
+  seg: { i: 41,  o: 260 },  // segment band
+  hub: { i: 0,   o: 41  },  // centre hub
+  rim: { i: 260, o: 288 },  // outer casino rim
+};
+
+const N_SEGS  = outcomes.length;
+const ARC_RAD = TAU / N_SEGS;
+
+// ─── State ────────────────────────────────────
+let unlocked     = true;   // TEST MODE — set false for production
+let spinning     = false;
+let currentAngle = 0;
+
+// ─── Drawing helpers ──────────────────────────
+// Clip/fill a ring (annulus) between two radii
+function annulus(r1, r2, fill) {
+  ctx.beginPath();
+  ctx.arc(0, 0, r2, 0, TAU);
+  ctx.arc(0, 0, r1, 0, TAU, true);
+  ctx.fillStyle = fill;
+  ctx.fill('evenodd');
+}
+
+// Stroke a circle with optional glow
+function strokeRing(r, color, lineWidth, blur = 0) {
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = lineWidth;
+  if (blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// Build a radial gradient from a stops array [[position, color], ...]
+function radialGrad(x0, y0, r0, x1, y1, r1, stops) {
+  const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
+  stops.forEach(([t, c]) => g.addColorStop(t, c));
+  return g;
+}
+
+// Build a linear gradient from a stops array
+function linearGrad(x0, y0, x1, y1, stops) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach(([t, c]) => g.addColorStop(t, c));
+  return g;
+}
+
+// Trace the wedge path for segment i (does not call fill/stroke)
+function segPath(i) {
+  const start = i * ARC_RAD - Math.PI / 2;
+  const end   = start + ARC_RAD;
+  ctx.beginPath();
+  ctx.arc(0, 0, R.seg.o, start, end);
+  ctx.arc(0, 0, R.seg.i, end, start, true);
+  ctx.closePath();
+  return { start, end, mid: start + ARC_RAD / 2 };
+}
+
+// ─── Rim (static) ─────────────────────────────
+function drawRim() {
+  const { i, o } = R.rim;
+  const bulbR    = (i + o) / 2;
+
+  // Dark channel between rings
+  annulus(i + 4, o - 4, '#0c0407');
+
+  // Gold metallic stops shared by both rings
+  const goldStops = [[0,'#6a4010'],[0.3,'#c89030'],[0.6,'#f0d878'],[0.8,'#c89030'],[1,'#5a3008']];
+
+  // Draw one gold ring band between r_inner and r_outer
+  function goldBand(rIn, rOut, edgeW, edgeCol) {
+    ctx.beginPath();
+    ctx.arc(0, 0, rOut, 0, TAU);
+    ctx.arc(0, 0, rIn,  0, TAU, true);
+    ctx.fillStyle = radialGrad(0, 0, rIn - 2, 0, 0, rOut + 3, goldStops);
+    ctx.fill('evenodd');
+    strokeRing(rOut, edgeCol, edgeW);
+    strokeRing(rIn,  edgeCol, edgeW);
+  }
+
+  goldBand(i - 2, i + 4, 1.5, 'rgba(30,15,3,0.85)');
+  goldBand(o - 3, o + 3, 2,   'rgba(30,15,3,0.9)');
+
+  // 12 light bulbs
+  for (let b = 0; b < 12; b++) {
+    const a  = (b / 12) * TAU - Math.PI / 2;
+    const bx = Math.cos(a) * bulbR;
+    const by = Math.sin(a) * bulbR;
+
+    // Warm halo
+    const halo = ctx.createRadialGradient(bx, by, 0, bx, by, 11);
+    halo.addColorStop(0,   'rgba(255,200,60,0.5)');
+    halo.addColorStop(0.5, 'rgba(220,160,30,0.2)');
+    halo.addColorStop(1,   'rgba(200,130,20,0)');
+    ctx.beginPath(); ctx.arc(bx, by, 11, 0, TAU);
+    ctx.fillStyle = halo; ctx.fill();
+
+    // Socket
+    ctx.beginPath(); ctx.arc(bx, by, 6, 0, TAU);
+    ctx.fillStyle = '#120809'; ctx.fill();
+    ctx.strokeStyle = 'rgba(60,35,8,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // Glass
+    const glass = ctx.createRadialGradient(bx - 1.8, by - 1.8, 0, bx, by, 5);
+    glass.addColorStop(0,    'rgba(255,240,160,1)');
+    glass.addColorStop(0.35, 'rgba(240,190,70,0.95)');
+    glass.addColorStop(0.7,  'rgba(190,130,25,0.9)');
+    glass.addColorStop(1,    'rgba(90,50,6,0.85)');
+    ctx.beginPath(); ctx.arc(bx, by, 5, 0, TAU);
+    ctx.fillStyle = glass; ctx.fill();
+
+    // Specular highlight + rim stroke
+    ctx.beginPath(); ctx.arc(bx - 1.6, by - 1.6, 1.8, 0, TAU);
+    ctx.fillStyle = 'rgba(255,252,220,0.88)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by, 5, 0, TAU);
+    ctx.strokeStyle = 'rgba(160,100,15,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+}
+
+// ─── Segments (rotating) ──────────────────────
+function drawSegments(angle) {
+  ctx.save();
+  ctx.rotate(angle);
+
+  for (let i = 0; i < N_SEGS; i++) {
+    const { start, end, mid } = segPath(i);
+    const c      = SEG_COLORS[i % SEG_COLORS.length];
+    const isGold = i % 2 === 0;
+
+    // Velvet fill
+    ctx.fillStyle = radialGrad(0, 0, R.seg.i, 0, 0, R.seg.o, [
+      [0,    isGold ? '#0d0508' : '#0e0804'],
+      [0.3,  c.bg],
+      [0.75, isGold ? '#160810' : '#140a04'],
+      [1,    isGold ? '#200c14' : '#1c0e04'],
+    ]);
+    ctx.fill();
+
+    // Shimmer overlay (reuse same wedge path)
+    segPath(i);
+    ctx.fillStyle = linearGrad(
+      Math.cos(mid) * R.seg.i, Math.sin(mid) * R.seg.i,
+      Math.cos(mid) * R.seg.o, Math.sin(mid) * R.seg.o,
+      [[0,'transparent'],[0.5,`${c.line}18`],[0.85,`${c.line}30`],[1,'transparent']]
+    );
+    ctx.fill();
+
+    // Division line at segment start
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(start) * R.seg.i, Math.sin(start) * R.seg.i);
+    ctx.lineTo(Math.cos(start) * R.seg.o, Math.sin(start) * R.seg.o);
+    ctx.strokeStyle = c.line; ctx.lineWidth = 3;
+    ctx.shadowColor = c.line; ctx.shadowBlur = 10;
+    ctx.stroke(); ctx.shadowBlur = 0;
+
+    // Outer + inner arc borders
+    ctx.beginPath(); ctx.arc(0, 0, R.seg.o, start, end);
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1.5;
+    ctx.shadowColor = c.line; ctx.shadowBlur = 8;
+    ctx.stroke(); ctx.shadowBlur = 0;
+
+    ctx.beginPath(); ctx.arc(0, 0, R.seg.i, start, end);
+    ctx.strokeStyle = c.line; ctx.lineWidth = 2;
+    ctx.shadowColor = c.line; ctx.shadowBlur = 4;
+    ctx.stroke(); ctx.shadowBlur = 0;
+
+    // Diamond marker near outer edge
+    ctx.save();
+    ctx.translate(Math.cos(mid) * (R.seg.o - 14), Math.sin(mid) * (R.seg.o - 14));
+    ctx.rotate(mid + Math.PI / 4);
+    ctx.beginPath(); ctx.rect(-2.5, -2.5, 5, 5);
+    ctx.fillStyle = c.text;
+    ctx.shadowColor = c.text; ctx.shadowBlur = 8;
+    ctx.fill(); ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // Text label
+    ctx.save();
+    ctx.rotate(mid);
+    ctx.translate(R.seg.i + (R.seg.o - R.seg.i) * 0.58, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = c.text;
+    ctx.shadowColor = c.text; ctx.shadowBlur = 12;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    const label = outcomes[i] || `Slot ${i + 1}`;
+    const fs    = label.length > 10 ? 11 : label.length > 7 ? 13 : 15;
+    ctx.font = `700 ${fs}px "Cinzel Decorative", serif`;
+    const words = label.split(' ');
+    if (words.length > 1 && label.length > 8) {
+      const half = Math.ceil(words.length / 2);
+      ctx.fillText(words.slice(0, half).join(' '), 0, -7);
+      ctx.fillText(words.slice(half).join(' '),    0,  7);
+    } else {
+      ctx.fillText(label, 0, 0);
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// ─── Hub (static) ─────────────────────────────
+function drawHub() {
+  const o = R.hub.o;
+
+  // Dark shadow backing
+  ctx.beginPath(); ctx.arc(0, 0, o + 8, 0, TAU);
+  ctx.fillStyle = radialGrad(0, 0, o - 2, 0, 0, o + 8, [
+    [0,'#080205'],[0.3,'#0e0407'],[1,'#050102'],
+  ]);
+  ctx.fill();
+
+  strokeRing(o + 7, 'rgba(212,160,85,0.8)', 1.5, 10);
+  strokeRing(o + 5, 'rgba(40,20,5,0.9)', 2);
+
+  // Metallic rim band
+  ctx.beginPath();
+  ctx.arc(0, 0, o + 4, 0, TAU);
+  ctx.arc(0, 0, o - 2, 0, TAU, true);
+  ctx.fillStyle = radialGrad(0, 0, o - 4, 0, 0, o + 5, [
+    [0,'#2a1a06'],[0.2,'#8a6020'],[0.45,'#d4a045'],[0.6,'#f0d878'],[0.8,'#c89030'],[1,'#5a3a10'],
+  ]);
+  ctx.fill('evenodd');
+
+  // Gold disc base
+  ctx.beginPath(); ctx.arc(0, 0, o - 2, 0, TAU);
+  ctx.fillStyle = radialGrad(-8, -10, 0, 0, 0, o, [
+    [0,'#f8e898'],[0.15,'#d4a045'],[0.35,'#a07020'],[0.55,'#c8902a'],[0.7,'#e8c060'],[0.85,'#b07828'],[1,'#6a4010'],
+  ]);
+  ctx.fill();
+
+  // Concentric decorative rings
+  [
+    [o * 0.82, 'rgba(240,216,120,0.7)'],
+    [o * 0.64, 'rgba(160,100,20,0.6)'],
+    [o * 0.46, 'rgba(220,180,80,0.5)'],
+    [o * 0.30, 'rgba(80,48,10,0.7)'],
+  ].forEach(([r, col]) => strokeRing(r, col, 1.5, 4));
+
+  // 8-spoke engraved pattern
+  for (let s = 0; s < 8; s++) {
+    ctx.save();
+    ctx.rotate((s / 8) * TAU);
+    ctx.beginPath();
+    ctx.moveTo(0,          o * 0.12);
+    ctx.lineTo( o * 0.06,  o * 0.7);
+    ctx.lineTo(0,          o * 0.72);
+    ctx.lineTo(-o * 0.06,  o * 0.7);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(100,65,10,0.4)'; ctx.fill();
+    ctx.restore();
+  }
+
+  // Centre jewel
+  const jr = o * 0.22;
+  ctx.beginPath(); ctx.arc(0, 0, jr, 0, TAU);
+  ctx.fillStyle = radialGrad(-jr * 0.35, -jr * 0.35, 0, 0, 0, jr, [
+    [0,'#fff8d0'],[0.3,'#f0c840'],[0.6,'#c09020'],[1,'#604808'],
+  ]);
+  ctx.shadowColor = 'rgba(255,220,80,0.6)'; ctx.shadowBlur = 12;
+  ctx.fill(); ctx.shadowBlur = 0;
+  strokeRing(jr,       'rgba(255,240,160,0.7)', 1,   8);
+  strokeRing(jr * 0.6, 'rgba(160,110,20,0.5)',  0.8);
+
+  // Specular glint
+  ctx.beginPath();
+  ctx.arc(-jr * 0.28, -jr * 0.3, jr * 0.28, 0, TAU);
+  ctx.fillStyle = radialGrad(-jr * 0.28, -jr * 0.3, 0, -jr * 0.28, -jr * 0.3, jr * 0.28, [
+    [0,'rgba(255,255,240,0.7)'],[1,'rgba(255,255,240,0)'],
+  ]);
+  ctx.fill();
+}
+
+// ─── Main draw call ───────────────────────────
+function drawWheel(angle = 0) {
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.save();
+  ctx.translate(CX, CY);
+  drawRim();
+  drawSegments(angle);
+  drawHub();
+  ctx.restore();
+}
+
+// ─── Audio ────────────────────────────────────
+let audioCtx = null;
+function playClick(vol = 0.3) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.02, audioCtx.sampleRate);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++)
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.005));
+    const src  = audioCtx.createBufferSource();
+    const gain = audioCtx.createGain();
+    gain.gain.value = vol;
+    src.buffer = buf;
+    src.connect(gain); gain.connect(audioCtx.destination); src.start();
+  } catch (e) {}
+}
+
+// ─── Spin ─────────────────────────────────────
+document.getElementById('spinBtn').addEventListener('click', () => {
+  if (spinning) return;
+  if (!unlocked) { openPayModal(); return; }
+
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+
+  const resultEl = document.getElementById('resultDisplay');
+  resultEl.classList.remove('visible'); resultEl.textContent = '—'; clearFireworks();
+
+  // Weighted random pick
+  const total = SPIN_WEIGHTS.reduce((a, b) => a + b, 0);
+  let rand = Math.random() * total, cumul = 0, winIndex = 0;
+  for (let i = 0; i < SPIN_WEIGHTS.length; i++) {
+    cumul += SPIN_WEIGHTS[i];
+    if (rand < cumul) { winIndex = i; break; }
+  }
+
+  // Compute rotation to land on winner
+  const normCur  = ((currentAngle % TAU) + TAU) % TAU;
+  const winAngle = winIndex * ARC_RAD + (Math.random() * 0.4 + 0.3) * ARC_RAD;
+  const landing  = (TAU - winAngle + normCur + TAU) % TAU;
+  const totalRot = (7 + Math.floor(Math.random() * 4)) * TAU + landing;
+  const startAngle = normCur;
+  currentAngle = normCur;
+
+  const duration = 6500 + Math.random() * 1000;
+  let startTs = null, lastSeg = -1;
+  const pointer = document.querySelector('.pointer');
+  const ease = t => 1 - Math.pow(1 - t, 3);
+
+  function animate(ts) {
+    if (!startTs) startTs = ts;
+    const prog = Math.min((ts - startTs) / duration, 1);
+    currentAngle = startAngle + totalRot * ease(prog);
+    drawWheel(currentAngle);
+
+    // Pointer flick on segment change
+    const seg = Math.floor(((currentAngle % TAU) + TAU) % TAU / ARC_RAD) % N_SEGS;
+    if (seg !== lastSeg) {
+      lastSeg = seg;
+      const spd     = 3 * Math.pow(1 - prog, 2);
+      const deflect = Math.min(14 * spd + 3, 16);
+      playClick(Math.min(0.1 + spd * 0.55, 0.65));
+      pointer.style.transform = `translateX(-50%) rotate(${deflect}deg)`;
+      setTimeout(() => {
+        pointer.style.transform = 'translateX(-50%) rotate(-2deg)';
+        setTimeout(() => { pointer.style.transform = 'translateX(-50%) rotate(0deg)'; }, 80);
+      }, 80);
+    }
+
+    if (prog < 1) { requestAnimationFrame(animate); return; }
+
+    // Spin complete — show result
+    currentAngle = (startAngle + totalRot) % TAU;
+    drawWheel(currentAngle);
+    pointer.style.transform = 'translateX(-50%) rotate(0deg)';
+    spinning = false;
+    document.getElementById('spinBtn').disabled = false;
+    resultEl.classList.add('visible');
+
+    if (winIndex === 0) {
+      // Free re-spin
+      resultEl.style.color      = 'var(--pink)';
+      resultEl.style.textShadow = '0 0 30px rgba(192,54,90,0.8)';
+      resultEl.textContent      = 'Try Again — Free Spin';
+      unlocked = true;
+    } else {
+      // Paid win (Photo or any other prize)
+      resultEl.style.color      = 'var(--gold)';
+      resultEl.style.textShadow = '0 0 30px rgba(212,160,85,0.8)';
+      resultEl.textContent      = outcomes[winIndex];
+      launchFireworks();
+      if (winIndex === 1) setTimeout(() => document.getElementById('photoOverlay').classList.add('active'), 1200);
+      unlocked = false;
+    }
+  }
+  requestAnimationFrame(animate);
+});
+
+// ─── Fireworks ────────────────────────────────
+const fwCanvas  = document.getElementById('fireworksCanvas');
+const fwCtx     = fwCanvas.getContext('2d');
+let fwParticles = [], fwAnimId = null;
+
+const FW_COLORS = ['#d4a055','#c0365a','#f0c888','#e8688a','#fff0c0','#a83040','#e8b070','#8a2838'];
+
+function clearFireworks() {
+  fwParticles = [];
+  if (fwAnimId) { cancelAnimationFrame(fwAnimId); fwAnimId = null; }
+  fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+}
+
+function launchFireworks() {
+  fwCanvas.width  = fwCanvas.offsetWidth;
+  fwCanvas.height = fwCanvas.offsetHeight;
+  fwParticles     = [];
+
+  const fcx = fwCanvas.width / 2, fcy = fwCanvas.height / 2;
+
+  function burst(delay) {
+    setTimeout(() => {
+      for (let b = 0; b < 5; b++) {
+        const bx  = fcx + (Math.random() - 0.5) * fwCanvas.width  * 0.8;
+        const by  = fcy + (Math.random() - 0.5) * fwCanvas.height * 0.7;
+        const col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+        for (let p = 0; p < 50; p++) {
+          const a   = (p / 50) * 2 * Math.PI + Math.random() * 0.2;
+          const spd = 1.5 + Math.random() * 3.5;
+          fwParticles.push({
+            x: bx, y: by, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+            life: 1, decay: 0.004 + Math.random() * 0.005,
+            size: 1.5 + Math.random() * 2.5, col, trail: [],
+          });
+        }
+      }
+    }, delay);
+  }
+  burst(0); burst(1000); burst(2000);
+
+  function draw() {
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwParticles = fwParticles.filter(p => p.life > 0);
+
+    fwParticles.forEach(p => {
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > 8) p.trail.shift();
+      p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.vx *= 0.99; p.life -= p.decay;
+
+      // Trail
+      p.trail.forEach((pt, t) => {
+        const alpha = (t / p.trail.length) * p.life * 0.35;
+        const hex   = Math.floor(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0');
+        fwCtx.beginPath(); fwCtx.arc(pt.x, pt.y, p.size * 0.4, 0, 2 * Math.PI);
+        fwCtx.fillStyle = p.col + hex; fwCtx.fill();
+      });
+
+      // Head
+      const hex = Math.floor(Math.max(0, Math.min(1, p.life)) * 255).toString(16).padStart(2, '0');
+      fwCtx.beginPath(); fwCtx.arc(p.x, p.y, p.size, 0, 2 * Math.PI);
+      fwCtx.fillStyle = p.col + hex;
+      fwCtx.shadowColor = p.col; fwCtx.shadowBlur = 10;
+      fwCtx.fill(); fwCtx.shadowBlur = 0;
+    });
+
+    fwParticles.length > 0
+      ? (fwAnimId = requestAnimationFrame(draw))
+      : fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  }
+  fwAnimId = requestAnimationFrame(draw);
+}
+
+// ─── UI helpers ───────────────────────────────
+function savePayLink() {
+  const v = document.getElementById('payLinkInput').value.trim();
+  if (v) document.getElementById('payLink').href = v;
+}
+
+function openPayModal()  { document.getElementById('payModalOverlay').classList.add('active'); }
+function closePayModal() { document.getElementById('payModalOverlay').classList.remove('active'); }
+document.getElementById('payModalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closePayModal(); });
+
+function verifyCode() {
+  const input = document.getElementById('accessInput').value.trim().toUpperCase();
+  const msg   = document.getElementById('accessMsg');
+  if (input === ACCESS_CODE) {
+    unlocked = true;
+    msg.textContent = ''; msg.className = 'access-msg ok';
+    document.getElementById('unlockedBadge').classList.add('show');
+    document.getElementById('spinBtn').classList.add('unlocked');
+    document.getElementById('accessInput').disabled = true;
+    setTimeout(closePayModal, 800);
+  } else {
+    msg.textContent = 'Invalid code. Please try again.';
+    msg.className   = 'access-msg';
+  }
+}
+document.getElementById('accessInput').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
+
+function closePhotoOverlay() {
+  document.getElementById('photoOverlay').classList.remove('active');
+  document.getElementById('photoPlayAgainBtn').classList.remove('visible');
+}
+function onPhotoDownload() {
+  setTimeout(() => document.getElementById('photoPlayAgainBtn').classList.add('visible'), 600);
+}
+function photoPlayAgain() {
+  closePhotoOverlay();
+  unlocked = false;
+  clearFireworks();
+
+  // Reset result display
+  const r = document.getElementById('resultDisplay');
+  r.classList.remove('visible'); r.textContent = '—';
+
+  // Reset access gate
+  const input = document.getElementById('accessInput');
+  input.disabled = false; input.value = '';
+  document.getElementById('accessMsg').textContent    = '';
+  document.getElementById('unlockedBadge').classList.remove('show');
+}
+
+// ─── Init ─────────────────────────────────────
+drawWheel(0);
+</script>
+</body>
+</html>
